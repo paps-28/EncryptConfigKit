@@ -186,6 +186,39 @@ UserDefaults
 App Bundle
 ```
 
+### Fuente de la llave: `keyEnvironmentVariable` o `keyFile`
+
+Cada ambiente de `encrypt-config.json` puede definir al menos una fuente de
+llave:
+
+```json
+{
+  "environments": {
+    "dev": {
+      "input": "SecretsConfig/SecretsConfig.dev.plist",
+      "keyEnvironmentVariable": "CONFIG_AES_KEY_DEV",
+      "keyFile": "SecretsConfig/SecretsConfig.dev.key"
+    }
+  }
+}
+```
+
+- `keyEnvironmentVariable` (opcional): nombre de la variable de entorno /
+  build setting (típicamente del `.xcconfig`) que contiene la llave.
+- `keyFile` (opcional): ruta (relativa al `encrypt-config.json` o absoluta)
+  de un archivo de texto plano que contiene la llave. Útil para descargar la
+  llave desde un repositorio de secretos durante la compilación.
+
+Prioridad de resolución:
+
+1. Si la variable señalada por `keyEnvironmentVariable` existe y **no está
+   vacía**, se usa su valor (útil para definiciones locales/pruebas en el
+   `.xcconfig`).
+2. Si no, se usa el contenido de `keyFile` (se ignoran espacios y saltos de
+   línea al final).
+3. Si ninguna fuente produce una llave, el build falla con un error claro
+   (`missingKeySource`, `keyFileNotFound` o `keyFileEmpty`).
+
 Ejemplo de ejecución del CLI utilizado por el plugin:
 
 ```bash
