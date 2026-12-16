@@ -10,6 +10,9 @@ enum CLIError: Error {
     case missingRequiredArguments
     case invalidArguments(String)
     case missingEnvironmentKey(String)
+    case missingKeySource(String)
+    case keyFileNotFound(String)
+    case keyFileEmpty(String)
     case environmentNotFound(String)
     case invalidConfigurationFile(String)
     case failedToEncodeSwiftSource
@@ -26,6 +29,22 @@ enum CLIError: Error {
             return """
             Environment variable '\(key)' is missing or empty.
             """
+
+        case .missingKeySource(let environment):
+            return """
+            Environment '\(environment)' must define at least one \
+            of 'keyEnvironmentVariable' or 'keyFile'.
+            """
+
+        case .keyFileNotFound(let path):
+            return """
+            Key file '\(path)' was not found. \
+            Define 'keyEnvironmentVariable' with a non-empty value \
+            or provide the key file.
+            """
+
+        case .keyFileEmpty(let path):
+            return "Key file '\(path)' is empty."
 
         case .environmentNotFound(let environment):
             return """

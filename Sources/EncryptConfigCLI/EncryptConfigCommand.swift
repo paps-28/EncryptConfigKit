@@ -20,16 +20,9 @@ struct EncryptConfigCommand {
             processEnvironment: processEnvironment
         )
 
-        guard
-            let password = processEnvironment[
-                resolvedConfiguration.keyEnvironmentVariable
-            ],
-            !password.isEmpty
-        else {
-            throw CLIError.missingEnvironmentKey(
-                resolvedConfiguration.keyEnvironmentVariable
-            )
-        }
+        let password = try resolvedConfiguration.resolvePassword(
+            processEnvironment: processEnvironment
+        )
 
         let inputURL = URL(
             fileURLWithPath: resolvedConfiguration.input
@@ -64,8 +57,12 @@ struct EncryptConfigCommand {
         print("Output: \(outputURL.path)")
         print(
             "Key environment variable: " +
-            resolvedConfiguration.keyEnvironmentVariable
+            (resolvedConfiguration.keyEnvironmentVariable ?? "(none)")
         )
+
+        if let keyFile = resolvedConfiguration.keyFile {
+            print("Key file: \(keyFile)")
+        }
 
         if let keyId = resolvedConfiguration.keyId {
             print("Key ID: \(keyId)")

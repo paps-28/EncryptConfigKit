@@ -14,5 +14,6 @@ struct EncryptConfigFile: Decodable {
 struct EnvironmentConfig: Decodable {
     let input: String
     let keyId: String?
-    let keyEnvironmentVariable: String
+    let keyEnvironmentVariable: String?
+    let keyFile: String?
 }

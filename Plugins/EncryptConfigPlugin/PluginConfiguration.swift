@@ -18,12 +18,14 @@ private struct PluginConfiguration: Decodable {
 private struct EnvironmentConfiguration: Decodable {
     let input: String
     let keyId: String?
-    let keyEnvironmentVariable: String
+    let keyEnvironmentVariable: String?
+    let keyFile: String?
 }
 
 private enum PluginConfigurationError: LocalizedError {
     case environmentNotFound(String)
     case missingKeyEnvironmentVariable(String)
+    case missingKeySource(String)
 
     var errorDescription: String? {
         switch self {
@@ -35,6 +37,12 @@ private enum PluginConfigurationError: LocalizedError {
         case .missingKeyEnvironmentVariable(let variable):
             return """
             Environment variable '\(variable)' is missing or empty.
+            """
+
+        case .missingKeySource(let environment):
+            return """
+            Environment '\(environment)' must define at least one \
+            of 'keyEnvironmentVariable' or 'keyFile'.
             """
         }
     }
@@ -135,12 +143,36 @@ private func makeCommands(
         relativeTo: configFile.deletingLastPathComponent()
     )
 
+    guard environmentConfiguration.keyEnvironmentVariable != nil
+        || environmentConfiguration.keyFile != nil
+    else {
+        throw PluginConfigurationError.missingKeySource(
+            selectedEnvironment
+        )
+    }
+
+    let keyFile = environmentConfiguration.keyFile.map {
+        resolveURL(
+            $0,
+            relativeTo: configFile.deletingLastPathComponent()
+        )
+    }
+
     let symbol =
         config.symbol
         ?? "EncryptedConfigResource"
 
     let outputFile = workDirectory
         .appendingPathComponent("\(symbol).generated.swift")
+
+    // El archivo de llave solo se declara como entrada si existe;
+    // si no, el CLI lanza un error claro al resolver la llave.
+    var inputFiles: [URL] = [configFile, inputFile]
+
+    if let keyFile,
+       FileManager.default.fileExists(atPath: keyFile.path) {
+        inputFiles.append(keyFile)
+    }
 
     return [
         .buildCommand(
@@ -164,10 +196,7 @@ private func makeCommands(
                 "--symbol",
                 symbol
             ],
-            inputFiles: [
-                configFile,
-                inputFile
-            ],
+            inputFiles: inputFiles,
             outputFiles: [
                 outputFile
             ]
